@@ -10,8 +10,8 @@
 - API v1/OpenAPI, PostgreSQL models/Alembic, persistent media, UTC/UUID/index/FK.
 - Celery worker nền, Redis queue/lease, CAS claim/state, cancel, heartbeat,
   failure/interruption recovery, log/telemetry thật. Một GPU, một job tại một lúc.
-- Adapter gọi inference ByteDance 1.5 chính thức; bootstrap source/model/VAE/face
-  assets tự động, revision/hash cố định, không dùng 1.6 và không train.
+- Adapter dùng checkpoint ByteDance 1.6 với runtime đã ghim và config 512px;
+  bootstrap source/model/VAE/face assets tự động, revision/hash cố định, không train.
 - Chống cắt speech do upstream xử lý nhóm 16 frame; postprocess MP4 đủ audio,
   kiểm decode/duration/stream, tùy output/AI label.
 - Thư viện: trạng thái/thumbnail/time/VRAM/cost, compare, duplicate/re-render,

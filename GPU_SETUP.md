@@ -2,7 +2,8 @@
 
 Cấu hình tham chiếu: Ubuntu 22.04, RTX 3090 24 GB, CPU 8 vCPU, RAM 32 GB, SSD
 100 GB. Chưa benchmark hay xác minh GPU nào trong workspace phát triển này.
-Không cam kết mọi GPU 8 GB chạy được mọi profile hoặc clip dài.
+[Upstream](https://github.com/bytedance/LatentSync#-inference) công bố tối thiểu
+18 GB VRAM cho LatentSync 1.6. Chưa xác minh mọi profile hoặc clip dài.
 
 Host cần:
 

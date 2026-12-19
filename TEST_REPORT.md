@@ -1,6 +1,16 @@
 # Báo cáo kiểm thử
 
-## Đã chạy tại workspace
+## Xác minh bản nâng 1.6 trên Mac CPU
+
+- Backend: 28 passed, 4 GPU tests skipped.
+- Frontend: 4 Vitest tests passed; TypeScript và Ruff passed.
+- Runtime pinned: xác minh hash và patch resolution 512px thành công.
+- HTTP backend health/model và frontend: 200; API model báo 1.6/512px.
+- Mở UI localhost, kiểm tra Studio, Cài đặt CPU development và Thư viện.
+- Chưa tải weights 1.6, chưa chạy GPU inference hoặc nghiệm thu GPU.
+- Chạy lại local bằng `bash scripts/dev-cpu.sh`; log trong `logs/`.
+
+## Kết quả lịch sử trước bản nâng 1.6
 
 | Kiểm tra | Kết quả |
 |---|---|
