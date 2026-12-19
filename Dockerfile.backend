@@ -1,0 +1,16 @@
+FROM python:3.10.16-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PYTHONPATH=/app
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libglib2.0-0 libgl1 fonts-dejavu-core curl && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY backend/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY backend backend
+COPY worker worker
+COPY engines/__init__.py engines/__init__.py
+COPY engines/latentsync/*.py engines/latentsync/
+COPY engines/latentsync/model_manifest.json engines/latentsync/model_manifest.json
+COPY scripts scripts
+RUN useradd --create-home --uid 10001 studio && mkdir -p /data /models && chown studio:studio /data /models
+USER studio
+EXPOSE 8000
+CMD ["bash", "scripts/api-entrypoint.sh"]

@@ -1,0 +1,21 @@
+services:
+  backend:
+    environment:
+      CPU_ONLY: 'false'
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    environment:
+      CPU_ONLY: 'false'
+      NVIDIA_VISIBLE_DEVICES: '0'
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      TORCH_HOME: /models/torch
+    shm_size: 2gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0']
+              capabilities: [gpu]

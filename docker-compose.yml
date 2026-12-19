@@ -1,0 +1,99 @@
+name: ai-video-studio
+x-app: &app
+  env_file: .env
+  environment: &environment
+    DATABASE_URL: postgresql+psycopg://studio:${POSTGRES_PASSWORD}@postgres:5432/studio
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_ROOT: /data
+    CHECKPOINT_ROOT: /models
+    UPSTREAM_ROOT: /app/engines/latentsync/upstream
+    CPU_ONLY: ${CPU_ONLY:-true}
+    ALLOWED_ORIGIN: http://localhost:${FRONTEND_PORT:-3000}
+    HF_HUB_DISABLE_TELEMETRY: '1'
+    DO_NOT_TRACK: '1'
+  volumes:
+    - studio-storage:/data
+    - studio-models:/models
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:16.9-bookworm
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run setup.sh to create .env}
+    volumes:
+      - studio-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U studio -d studio']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7.4.3-bookworm
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - studio-redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  init-volumes:
+    image: python:3.10.16-slim-bookworm
+    user: '0:0'
+    command: [sh, -c, 'mkdir -p /data /models && chown 10001:10001 /data /models']
+    volumes:
+      - studio-storage:/data
+      - studio-models:/models
+    restart: 'no'
+  backend:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - '127.0.0.1:${BACKEND_PORT:-8000}:8000'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      init-volumes: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+  worker:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: [bash, scripts/worker-entrypoint.sh]
+    depends_on:
+      backend: {condition: service_healthy}
+    stop_grace_period: 30s
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        API_INTERNAL_URL: http://backend:8000
+    ports:
+      - '127.0.0.1:${FRONTEND_PORT:-3000}:3000'
+    environment:
+      NEXT_TELEMETRY_DISABLED: '1'
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+volumes:
+  studio-db:
+  studio-redis:
+  studio-storage:
+  studio-models:

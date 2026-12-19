@@ -1,0 +1,22 @@
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PYTHONPATH=/app HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 TORCH_HOME=/models/torch
+RUN apt-get update && apt-get install -y --no-install-recommends python3.10 python3.10-venv python3-pip ffmpeg libgl1 libglib2.0-0 libgomp1 libportaudio2 fonts-dejavu-core ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN python3.10 -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+WORKDIR /app
+COPY backend/requirements.txt /tmp/app-requirements.txt
+COPY docker/requirements.inference.txt /tmp/inference-requirements.txt
+RUN pip install --upgrade pip==25.0.1 && pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu121 && sed '/opencv-python-headless/d' /tmp/app-requirements.txt > /tmp/gpu-app-requirements.txt && pip install -r /tmp/gpu-app-requirements.txt -r /tmp/inference-requirements.txt && pip check
+COPY backend backend
+COPY worker worker
+COPY engines/__init__.py engines/__init__.py
+COPY engines/latentsync/*.py engines/latentsync/
+COPY engines/latentsync/model_manifest.json engines/latentsync/model_manifest.json
+COPY scripts scripts
+ENV UPSTREAM_ROOT=/app/engines/latentsync/upstream CHECKPOINT_ROOT=/models STORAGE_ROOT=/data
+RUN python -m scripts.bootstrap_models --source-only
+# Import validation during build; actual CUDA and checkpoint load are checked on the GPU host.
+RUN python -c "import torch, torchvision, mediapipe, face_alignment, decord; from diffusers import AutoencoderKL; from engines.latentsync.adapter import LatentSync15Engine"
+RUN useradd --create-home --uid 10001 studio && mkdir -p /data /models && chown -R studio:studio /data /models
+USER studio
+CMD ["bash", "scripts/worker-entrypoint.sh"]
