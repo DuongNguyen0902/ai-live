@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -8,20 +9,20 @@ import pytest
 from sqlalchemy import create_engine, inspect
 
 from backend.app.services.tts import normalize
-from engines.latentsync.adapter import LatentSync15Engine
+from engines.latentsync.adapter import LatentSync16Engine
 from engines.latentsync.config import checkpoint_health, manifest
 from scripts.bootstrap_models import replace_once
 
 
-def test_model_manifest_is_immutable_15():
+def test_model_manifest_is_immutable_16():
     m = manifest()
-    assert m["version"] == "1.5" and m["face_resolution"] == 256
+    assert m["version"] == "1.6" and m["face_resolution"] == 512
     assert len(m["source_revision"]) == 40 and len(m["model_revision"]) == 40
-    assert m["model_repository"] == "ByteDance/LatentSync-1.5"
+    assert m["model_repository"] == "ByteDance/LatentSync-1.6"
     assert any(a["path"] == "vae/diffusion_pytorch_model.safetensors" for a in m["assets"])
     assert all(len(a["sha256"]) == 64 and len(a["revision"]) == 40 for a in m["assets"])
     cfg = SimpleNamespace(steps=30, guidance=2.0, seed=1247)
-    command = LatentSync15Engine.command(Path("/tmp/v.mp4"), Path("/tmp/a.wav"), Path("/tmp/o.mp4"), cfg)
+    command = LatentSync16Engine.command(Path("/tmp/v.mp4"), Path("/tmp/a.wav"), Path("/tmp/o.mp4"), cfg)
     assert "--temp_dir" not in command and "configs/unet/stage2.yaml" in command
     assert "stage2_512.yaml" not in " ".join(command)
 
@@ -35,6 +36,36 @@ def test_patch_fails_closed_on_source_change():
     with pytest.raises(RuntimeError):
         replace_once("a a", "a", "b")
     assert replace_once("a c", "a", "b") == "b c"
+
+
+@pytest.mark.parametrize("modified", [False, True])
+def test_upgrade_existing_source_to_512_requires_valid_receipt(tmp_path, monkeypatch, modified):
+    from scripts import bootstrap_models as bootstrap
+
+    config = tmp_path / "stage2.yaml"
+    config.write_text("data:\n  resolution: 256\nmodel:\n  cross_attention_dim: 384\n")
+    runtime = tmp_path / "inference.py"
+    runtime.write_text("# pinned runtime\n")
+    files = {p.name: bootstrap.sha256(p) for p in [config, runtime]}
+    pinned = {
+        "source_revision": "a" * 40,
+        "source_files": files,
+        "config": config.name,
+        "config_sha256": files[config.name],
+        "face_resolution": 512,
+    }
+    (tmp_path / ".source.json").write_text(json.dumps({"revision": "a" * 40, "files": files}))
+    monkeypatch.setattr(bootstrap, "manifest", lambda: pinned)
+    if modified:
+        runtime.write_text("# changed runtime\n")
+        with pytest.raises(RuntimeError, match="modified after install"):
+            bootstrap.source(tmp_path)
+        assert "resolution: 256" in config.read_text()
+    else:
+        bootstrap.source(tmp_path)
+        bootstrap.source(tmp_path)  # Restart remains idempotent.
+        bootstrap.verify_source(tmp_path)
+        assert "resolution: 512" in config.read_text()
 
 
 def test_vietnamese_numbers_currency_dates_and_abbreviations():

@@ -33,8 +33,8 @@ def test_cuda_checkpoint_and_version_readiness():
         data = response.json()
         assert data["render_ready"]
         assert data["gpu"]["cuda_available"] and data["gpu"]["available"]
-        assert data["model"]["version"] == "1.5" and data["model"]["ready"]
-        assert data["model"]["face_resolution"] == 256
+        assert data["model"]["version"] == "1.6" and data["model"]["ready"]
+        assert data["model"]["face_resolution"] == 512
 
 
 @pytest.mark.parametrize("duration", [5, 30])

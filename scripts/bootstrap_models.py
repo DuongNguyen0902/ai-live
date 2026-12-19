@@ -19,6 +19,9 @@ def replace_once(text, old, new):
 
 
 def patch_source(target):
+    # The official 1.6 checkpoint uses the same architecture at 512px.
+    config = target / manifest()["config"]
+    config.write_text(replace_once(config.read_text(), "resolution: 256", "resolution: 512"))
     inference = target / "scripts/inference.py"
     text = inference.read_text()
     text = replace_once(
@@ -56,6 +59,14 @@ def source(target):
     m = manifest()
     marker = target / ".source.json"
     if marker.exists():
+        config = target / m["config"]
+        if sha256(config) == m["config_sha256"]:
+            # Upgrade a verified 1.5 installation without replacing its runtime.
+            verify_source(target, expected_resolution=256)
+            config.write_text(replace_once(config.read_text(), "resolution: 256", "resolution: 512"))
+            receipt = json.loads(marker.read_text())
+            receipt["files"][m["config"]] = sha256(config)
+            marker.write_text(json.dumps(receipt))
         verify_source(target)
         return
     request = urllib.request.Request(
@@ -82,7 +93,7 @@ def source(target):
     verify_source(target)
 
 
-def verify_source(target):
+def verify_source(target, *, expected_resolution=None):
     m = manifest()
     receipt = json.loads((target / ".source.json").read_text())
     if receipt["revision"] != m["source_revision"] or set(receipt["files"]) != set(m["source_files"]):
@@ -94,8 +105,9 @@ def verify_source(target):
     import yaml
 
     config = yaml.safe_load((target / m["config"]).read_text())
-    if config["data"]["resolution"] != 256 or config["model"]["cross_attention_dim"] != 384:
-        raise RuntimeError("Expected LatentSync 1.5 256px config")
+    resolution = m["face_resolution"] if expected_resolution is None else expected_resolution
+    if config["data"]["resolution"] != resolution or config["model"]["cross_attention_dim"] != 384:
+        raise RuntimeError("Expected LatentSync 1.6 512px config")
 
 
 def models(root):

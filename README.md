@@ -1,4 +1,4 @@
-# AI Video Studio — LatentSync 1.5
+# AI Video Studio — LatentSync 1.6
 
 Ứng dụng POC self-hosted để thử khẩu hình tiếng Việt trên cùng video/audio với
 MuseTalk. Next.js + FastAPI + PostgreSQL + Redis/Celery + FFmpeg; một GPU,
@@ -7,7 +7,7 @@ một người vận hành. Giao diện tiếng Việt, Glacier Blue.
 **Trạng thái:** phần ứng dụng/CPU đã được kiểm thử. Render LatentSync thật và
 container GPU **chưa được nghiệm thu** trong workspace không có GPU/Docker.
 Xem [TEST_REPORT.md](TEST_REPORT.md) trước khi coi đây là bản GPU đã xác minh.
-Không có video kết quả giả hoặc model 1.6 thay thế.
+Cấu hình và checkpoint được ghim cho LatentSync 1.6; CPU mode không tải weights hoặc chạy inference.
 
 ## Chạy trên máy chủ NVIDIA
 
@@ -62,7 +62,7 @@ bash setup.sh --gpu
 
 Mặc định audio tối đa 30 giây. Video ngắn hơn audio sẽ bị từ chối; bạn phải
 chọn lặp video rõ ràng nếu muốn lặp. Ảnh người thật mẫu không được phân phối.
-Độ phân giải xử lý khuôn mặt là **256px**, khác kích thước MP4 xuất.
+Độ phân giải xử lý khuôn mặt là **512px**, khác kích thước MP4 xuất.
 
 ## Máy chủ từ xa / Desktop Mac
 
@@ -78,6 +78,19 @@ trực tiếp ứng dụng một người dùng ra Internet.
 ```bash
 git clone git@github.com:DuongNguyen0902/ai-live.git ~/Desktop/ai-live
 ```
+
+## Chạy CPU trên Mac không Docker
+
+Sau khi cài dependencies bằng Python 3.12 và `npm --prefix frontend ci`:
+
+```bash
+bash scripts/dev-cpu.sh
+```
+
+Mở http://localhost:3000. Script chạy FastAPI cổng 8000 và Next.js cổng 3000,
+dùng SQLite `studio.db`, giữ `.env` hiện có, không cần Redis/worker hoặc weights.
+Log ở `logs/backend-cpu.log` và `logs/frontend-cpu.log`; Ctrl+C dừng cả hai.
+Xác nhận quyền sử dụng nội dung trên UI để bật các nút upload.
 
 ## Kiểm thử và phát triển không Docker
 

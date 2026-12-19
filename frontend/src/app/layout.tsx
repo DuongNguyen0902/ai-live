@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "AI Video Studio — LatentSync 1.5",
+  title: "AI Video Studio — LatentSync 1.6",
   description:
     "Không gian thử nghiệm video và khẩu hình tiếng Việt, self-hosted.",
 };

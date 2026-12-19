@@ -6,7 +6,7 @@ flowchart TD
     API --> DB["PostgreSQL · metadata"]
     API --> Queue["Redis · hàng đợi GPU"]
     Queue --> Worker["Celery · concurrency 1"]
-    Worker --> Engine["LatentSync 1.5 adapter"]
+    Worker --> Engine["LatentSync 1.6 adapter"]
     Worker --> DB
     Engine --> Files["Persistent local media / models"]
     API --> Files

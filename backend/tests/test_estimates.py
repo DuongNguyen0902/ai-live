@@ -36,7 +36,7 @@ def test_cost_estimate_needs_three_matching_measured_renders(uploaded):
                     job_id=job.id,
                     path="test/unused.mp4",
                     metadata_json={"duration": 1.1},
-                    technical={"device": "TEST-ONLY-GPU", "model_version": "1.5"},
+                    technical={"device": "TEST-ONLY-GPU", "model_version": "1.6"},
                 )
             )
             db.commit()

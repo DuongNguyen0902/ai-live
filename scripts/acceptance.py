@@ -69,7 +69,7 @@ def run(video_path, audio_path, base_url):
             "audio_id": audio["id"],
             "rights_confirmed": True,
             "preset": "Quality",
-            "name": "GPU acceptance · genuine LatentSync 1.5",
+            "name": "GPU acceptance · genuine LatentSync 1.6",
         }
         response = client.post("/renders", json=body)
         response.raise_for_status()

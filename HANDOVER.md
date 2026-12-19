@@ -35,7 +35,7 @@
 | Container Python | 3.10 (CPU base 3.10.16, GPU Ubuntu 22.04 distro 3.10) |
 | GPU torch / torchvision / CUDA image | 2.4.1 / 0.19.1 / 12.1.1 cuDNN8 |
 | diffusers / transformers | 0.32.2 / 4.48.0 |
-| Model | LatentSync 1.5, face processing 256px |
+| Model | LatentSync 1.6, face processing 512px |
 | Source / checkpoint / VAE revisions | Xem MODEL_SETUP.md và model_manifest.json |
 
 Backend top-level dependencies pin trong requirements; frontend transitive

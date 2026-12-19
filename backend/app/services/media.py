@@ -307,8 +307,8 @@ def export_video(generated, speech, output, duration, preset, ai_label):
             "distance": None,
             "offset": None,
         },
-        "face_processing_resolution": 256,
-        "model_version": "1.5",
+        "face_processing_resolution": 512,
+        "model_version": "1.6",
     }
     return meta, technical
 

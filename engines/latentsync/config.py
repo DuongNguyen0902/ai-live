@@ -39,7 +39,7 @@ def checkpoint_health(root):
     return {
         "name": m["name"],
         "version": m["version"],
-        "face_resolution": 256,
+        "face_resolution": m["face_resolution"],
         "repository": m["model_repository"],
         "revision": m["model_revision"],
         "source_revision": m["source_revision"],

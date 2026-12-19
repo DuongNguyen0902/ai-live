@@ -288,7 +288,7 @@ function ComparePlayer({
         ) : null}
         {result ? (
           <div className="video-frame">
-            <span className="frame-label frame-label-blue">LatentSync 1.5</span>
+            <span className="frame-label frame-label-blue">LatentSync 1.6</span>
             <video
               key={result}
               ref={right}
@@ -801,7 +801,7 @@ export default function Studio() {
             <Film size={21} />
           </span>
           <span>
-            Video Studio<small>LATENTSYNC 1.5</small>
+            Video Studio<small>LATENTSYNC 1.6</small>
           </span>
         </a>
         <span className="nav-caption">KHÔNG GIAN LÀM VIỆC</span>
@@ -882,8 +882,8 @@ export default function Studio() {
                   <Sparkles size={15} />
                 </span>
                 <div>
-                  LatentSync <b>1.5</b>
-                  <small>256px face · Offline rendering</small>
+                  LatentSync <b>1.6</b>
+                  <small>512px face · Offline rendering</small>
                 </div>
                 <ChevronDown size={13} />
               </div>
@@ -1300,7 +1300,7 @@ export default function Studio() {
                       <div>
                         <span>2</span>
                         <strong>Đồng bộ khẩu hình</strong>
-                        <small>LatentSync 1.5</small>
+                        <small>LatentSync 1.6</small>
                       </div>
                       <ChevronRight size={14} />
                       <div>
@@ -1328,7 +1328,7 @@ export default function Studio() {
                     <Sparkles size={20} />
                   </span>
                   <div>
-                    <strong>LatentSync 1.5</strong>
+                    <strong>LatentSync 1.6</strong>
                     <small>ByteDance · Self-hosted</small>
                   </div>
                   <span className="locked-badge">PINNED</span>
@@ -1465,7 +1465,7 @@ export default function Studio() {
                   </select>
                 </label>
                 <p className="helper">
-                  Độ phân giải xử lý khuôn mặt gốc: 256px. Kích thước xuất không
+                  Độ phân giải xử lý khuôn mặt gốc: 512px. Kích thước xuất không
                   tăng chi tiết gốc của model.
                 </p>
                 <div className="cost-box">
@@ -1611,7 +1611,7 @@ export default function Studio() {
                         </div>
                         <p>
                           {new Date(j.created_at).toLocaleString("vi-VN")} ·
-                          LatentSync 1.5
+                          LatentSync 1.6
                         </p>
                         <span className="preset-tag">{j.config.preset}</span>
                         <div className="library-stats">
@@ -2041,7 +2041,7 @@ export default function Studio() {
                       gpu?.cuda_available ? "AVAILABLE" : "UNAVAILABLE",
                     ],
                     ["GPU worker", gpu?.worker_online ? "ONLINE" : "OFFLINE"],
-                    ["Model", "LatentSync 1.5 · 256px"],
+                    ["Model", "LatentSync 1.6 · 512px"],
                     [
                       "Checkpoint",
                       gpu?.model_ready ? "VERIFIED" : "CHƯA XÁC MINH",
@@ -2199,7 +2199,7 @@ export default function Studio() {
           )}
           <footer className="workspace-footer">
             <span>
-              AI Video Studio <span>·</span> LatentSync 1.5 POC
+              AI Video Studio <span>·</span> LatentSync 1.6 POC
             </span>
             <span>Đánh giá chất lượng trên dữ liệu thực tế của bạn.</span>
           </footer>

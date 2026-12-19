@@ -27,11 +27,11 @@ class BaseLipSyncEngine(ABC):
     def generate(self, request, on_tick, cancelled): ...
 
 
-class LatentSync15Engine(BaseLipSyncEngine):
+class LatentSync16Engine(BaseLipSyncEngine):
     def prepare(self):
         m = manifest()
-        if m["version"] != "1.5" or m["model_repository"] != "ByteDance/LatentSync-1.5":
-            raise RuntimeError("Wrong model version; only LatentSync 1.5 is allowed")
+        if m["version"] != "1.6" or m["model_repository"] != "ByteDance/LatentSync-1.6":
+            raise RuntimeError("Wrong model version; only LatentSync 1.6 is allowed")
         verify_source(settings.upstream_root)
         health = checkpoint_health(settings.checkpoint_root)
         if not health["ready"]:

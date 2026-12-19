@@ -9,7 +9,7 @@ GPU worker: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml logs
 | GPU NOT CONNECTED | Kiểm tra nvidia-smi và GPU container; CPU mode cố ý khóa render |
 | CUDA unavailable | Kiểm tra driver/runtime qua doctor, không chỉ nvidia-smi trên host |
 | Worker offline | Xem log download/model/bootstrap; lần đầu có tải vài GB và hash |
-| Model/chkpt missing/corrupt | `bash download_models.sh`, giữ mạng ổn định; không thay model 1.6 |
+| Model/chkpt missing/corrupt | `bash download_models.sh`, giữ mạng ổn định; dùng đúng checkpoint 1.6 trong manifest |
 | Disk full | Giải phóng disk hoặc tăng volume; dọn output không cần, không xóa volume DB |
 | No face / multiple faces | Chọn video một mặt rõ, không che, không quay đầu mạnh |
 | Audio dài hơn video | Tải video dài hơn hoặc chủ động chọn lặp; speech không bị cắt ngầm |

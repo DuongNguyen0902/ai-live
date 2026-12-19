@@ -197,7 +197,7 @@ def job_json(db, job):
 @router.get("/health")
 def health(db: Session = Depends(get_db)) -> dict:
     db.execute(text("SELECT 1"))
-    return {"status": "ok", "database": True, "model_version": "1.5"}
+    return {"status": "ok", "database": True, "model_version": "1.6"}
 
 
 @router.get("/readiness")
@@ -716,7 +716,7 @@ def benchmark_export(
         for j in data["jobs"]:
             writer.writerow(
                 [
-                    "LatentSync 1.5",
+                    "LatentSync 1.6",
                     j["config"]["preset"],
                     j["state"],
                     j["inference_seconds"],

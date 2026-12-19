@@ -18,7 +18,7 @@ def main():
     print("\nAI VIDEO STUDIO")
     for name, ok in checks.items():
         print(f"{name:20} {'READY' if ok else 'NOT READY'}")
-    print("LatentSync           VERSION 1.5")
+    print("LatentSync           VERSION 1.6")
     if data["cpu_only"]:
         print("CPU DEVELOPMENT MODE — actual GPU inference disabled")
     if data["gpu"].get("model_error"):

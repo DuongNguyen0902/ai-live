@@ -11,7 +11,7 @@ def test_startup_and_cpu_readiness(context):
     assert gpu["render_ready"] is False
     data = client.get("/api/v1/readiness").json()
     assert data["application_ready"] and not data["render_ready"]
-    assert client.get("/api/v1/system/model").json()["version"] == "1.5"
+    assert client.get("/api/v1/system/model").json()["version"] == "1.6"
 
 
 def test_actual_upload_normalization_and_range_delivery(uploaded):

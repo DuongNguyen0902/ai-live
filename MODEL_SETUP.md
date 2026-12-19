@@ -3,15 +3,23 @@
 | Thành phần | Revision |
 |---|---|
 | Source ByteDance/LatentSync | `a31d595914a179153e90f4110d5a952cc783bdf2` |
-| ByteDance/LatentSync-1.5 | `32a20d29aead0498e3e885e90dbbe8027da1b61b` |
+| ByteDance/LatentSync-1.6 | `c42c7e6c8e9c213626389fa7d9a3c444b8536353` |
 | stabilityai/sd-vae-ft-mse | `31f26fdeee1355a5c34592e401dd41e45d25a493` |
-| Config | `configs/unet/stage2.yaml`, resolution 256, cross-attention 384 |
+| Config | `configs/unet/stage2.yaml`, resolution 512 (patch từ config 256 của runtime pinned), cross-attention 384 |
 
 Manifest máy đọc: `engines/latentsync/model_manifest.json`. Revision được xác
 minh qua GitHub/Hugging Face; SHA-256 asset lấy từ metadata LFS chính thức,
 VAE config được hash từ nội dung ở revision cố định. Có fingerprint cho 63
 file source runtime. Source integration đã tải và xác minh; chưa tải toàn bộ
 checkpoint nặng trong workspace này.
+
+Runtime được giữ ở revision đã tích hợp, gồm patch an toàn hiện có. Theo
+[model card chính thức](https://huggingface.co/ByteDance/LatentSync-1.6), 1.6 dùng
+cùng kiến trúc; chuyển phiên bản bằng checkpoint và resolution. Bootstrap đổi
+`resolution: 256` thành `resolution: 512` trong `stage2.yaml`, giữ nguyên model
+architecture. Hash config trong manifest là hash source gốc; receipt ghi hash
+sau patch. Bản cài 1.5 được kiểm tra receipt trước khi nâng config.
+Chưa nghiệm thu inference 1.6 trên GPU; CPU chỉ xác minh app/config/source.
 
 ## Asset inference
 
@@ -21,7 +29,8 @@ checkpoint nặng trong workspace này.
 - `auxiliary/s3fd-619a316812.pth`: khoảng 89,8 MB.
 - `vae/config.json`, `vae/diffusion_pytorch_model.safetensors`: khoảng 334,6 MB.
 
-Không tải model 1.6, SyncNet/training-only checkpoints hoặc video người thật mẫu.
+Chỉ tải U-Net/Whisper 1.6, VAE và face checkpoints; không tải SyncNet/training-only hoặc video người thật mẫu.
+FAN/S3FD tiếp tục dùng asset của repository 1.5 ở revision đã ghim.
 Face checkpoint được link vào TORCH_HOME/hub/checkpoints. VAE và tokenizer
 được load local; inference chạy với HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE.
 
@@ -42,6 +51,7 @@ Script dừng worker trước khi cập nhật model. Không chạy khi cần gi
 
 ## Patch bắt buộc, có fail-closed đối chiếu source
 
+0. `configs/unet/stage2.yaml`: resolution 512 cho checkpoint 1.6.
 1. `scripts/inference.py`: load VAE từ `STUDIO_VAE_PATH`, `local_files_only=True`.
 2. `image_processor.py`: đổi mặc định `allow_multi_faces` từ True sang False.
 3. `utils/util.py` và `pipelines/lipsync_pipeline.py`: thay 2 lệnh FFmpeg shell

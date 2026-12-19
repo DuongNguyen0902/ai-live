@@ -1,6 +1,6 @@
 # Benchmark tiếng Việt
 
-Mục tiêu: cùng video/audio, LatentSync 1.5 có tự nhiên hơn MuseTalk 1.5 không,
+Mục tiêu: cùng video/audio, LatentSync 1.6 có tự nhiên hơn MuseTalk 1.5 không,
 và đổi bao nhiêu GPU compute/time? Không suy luận chất lượng tiếng Việt từ
 một số đo SyncNet hoặc từ tên preset.
 

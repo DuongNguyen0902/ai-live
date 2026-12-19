@@ -7,7 +7,7 @@ giọng nói, source video và đánh giá điều khoản từng thành phần 
 | Thành phần | Nguồn / thông tin giấy phép |
 |---|---|
 | LatentSync source | ByteDance/LatentSync pinned a31d595…; LICENSE đã kiểm: Apache-2.0. Giữ notices khi phân phối source/patch |
-| LatentSync 1.5 weights | [Model card](https://huggingface.co/ByteDance/LatentSync-1.5) gắn `openrail++`; không suy ra toàn bộ quyền thương mại của pipeline từ nhãn này |
+| LatentSync 1.6 weights | [Model card](https://huggingface.co/ByteDance/LatentSync-1.6) gắn `openrail++`; không suy ra toàn bộ quyền thương mại của pipeline từ nhãn này |
 | Whisper / tiny | [OpenAI Whisper](https://github.com/openai/whisper), MIT theo upstream; implementation vendored trong LatentSync có sửa đổi và attribution riêng |
 | VAE | [stabilityai/sd-vae-ft-mse](https://huggingface.co/stabilityai/sd-vae-ft-mse), model card revision được kiểm gắn MIT; xem đầy đủ terms/model card khi sử dụng |
 | face-alignment code | [1adrianb/face-alignment](https://github.com/1adrianb/face-alignment), BSD-3-Clause theo project; code license không tự chứng minh quyền với training datasets/weights |

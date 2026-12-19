@@ -16,7 +16,7 @@ COPY scripts scripts
 ENV UPSTREAM_ROOT=/app/engines/latentsync/upstream CHECKPOINT_ROOT=/models STORAGE_ROOT=/data
 RUN python -m scripts.bootstrap_models --source-only
 # Import validation during build; actual CUDA and checkpoint load are checked on the GPU host.
-RUN python -c "import torch, torchvision, mediapipe, face_alignment, decord; from diffusers import AutoencoderKL; from engines.latentsync.adapter import LatentSync15Engine"
+RUN python -c "import torch, torchvision, mediapipe, face_alignment, decord; from diffusers import AutoencoderKL; from engines.latentsync.adapter import LatentSync16Engine"
 RUN useradd --create-home --uid 10001 studio && mkdir -p /data /models && chown -R studio:studio /data /models
 USER studio
 CMD ["bash", "scripts/worker-entrypoint.sh"]

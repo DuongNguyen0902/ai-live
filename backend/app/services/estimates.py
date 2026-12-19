@@ -27,7 +27,7 @@ def estimate(db, video, audio, steps, guidance, output_preset, hourly_price, dev
             m = output.metadata_json
             if (
                 output.technical.get("device") == device
-                and output.technical.get("model_version") == "1.5"
+                and output.technical.get("model_version") == "1.6"
                 and source.metadata_json["width"] == video.metadata_json["width"]
                 and source.metadata_json["height"] == video.metadata_json["height"]
                 and 0.75 * duration <= m["duration"] <= 1.25 * duration

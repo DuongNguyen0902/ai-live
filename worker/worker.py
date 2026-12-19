@@ -25,7 +25,7 @@ from backend.app.models import (
 from backend.app.services import media
 from backend.app.services.gpu import telemetry
 from backend.app.services.jobs import TERMINAL, append_log, cost_metrics, recover_stale, transition
-from engines.latentsync.adapter import LatentSync15Engine, RenderCancelled
+from engines.latentsync.adapter import LatentSync16Engine, RenderCancelled
 from engines.latentsync.config import checkpoint_health, manifest
 
 logger = logging.getLogger("studio.worker")
@@ -43,7 +43,7 @@ celery.conf.update(
     result_expires=3600,
     worker_concurrency=1,
 )
-engine = LatentSync15Engine()
+engine = LatentSync16Engine()
 engine_ready = False
 model_error = None
 stop_monitor = threading.Event()
@@ -103,7 +103,10 @@ def startup(**kwargs):
     with SessionLocal() as db:
         row = db.scalar(select(ModelRegistry).where(ModelRegistry.name == "LatentSync"))
         if not row:
-            db.add(ModelRegistry(name="LatentSync", version="1.5", manifest=manifest()))
+            db.add(ModelRegistry(name="LatentSync", version="1.6", manifest=manifest()))
+        else:
+            row.version = manifest()["version"]
+            row.manifest = manifest()
         db.commit()
         recover_stale(db, max_age=settings.worker_stale_seconds + 30)
         # Redeliver queued records after a crash between DB commit and broker publish.
@@ -216,7 +219,7 @@ def execute_job(job_id, lost_lease):
             video, audio = db.get(MediaAsset, job.video_id), db.get(MediaAsset, job.audio_id)
             work.mkdir(parents=True, exist_ok=False)
             output_dir.mkdir(parents=True, exist_ok=True)
-            append_log(db, job_id, "LatentSync 1.5 · native face 256px · real inference only")
+            append_log(db, job_id, "LatentSync 1.6 · native face 512px · real inference only")
             stage("PREPROCESSING")
             av, aa, duration, looped = media.prepare_inputs(
                 stored_path(video.path), stored_path(audio.path), work, cfg.duration_strategy
@@ -271,7 +274,7 @@ def execute_job(job_id, lost_lease):
                     BenchmarkResult(
                         run_id=job.benchmark_id,
                         job_id=job.id,
-                        engine="LatentSync 1.5",
+                        engine="LatentSync 1.6",
                         metrics={
                             **cost_metrics(job.inference_seconds, duration, cfg.hourly_price),
                             "peak_vram_mb": job.peak_vram_mb,
