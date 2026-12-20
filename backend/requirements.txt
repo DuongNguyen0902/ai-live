@@ -10,7 +10,7 @@ httpx==0.28.1
 opencv-python-headless==4.11.0.86
 numpy==1.26.4
 num2words==0.5.14
-edge-tts==7.0.2
+edge-tts==7.4.2
 nvidia-ml-py==12.575.51
 huggingface-hub==0.30.2
 PyYAML==6.0.2
