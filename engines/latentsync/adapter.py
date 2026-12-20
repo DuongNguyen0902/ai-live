@@ -6,7 +6,7 @@ import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from backend.app.config import settings
+from backend.app.config import ROOT, settings
 from backend.app.services.gpu import telemetry
 from engines.latentsync.config import checkpoint_health, manifest, sha256
 from scripts.bootstrap_models import link_face_cache, verify_source
@@ -89,7 +89,7 @@ class LatentSync16Engine(BaseLipSyncEngine):
             "TRANSFORMERS_OFFLINE": "1",
             "STUDIO_VAE_PATH": str((settings.checkpoint_root / "vae").resolve()),
             "TOKENIZERS_PARALLELISM": "false",
-            "PYTHONPATH": str(work),
+            "PYTHONPATH": os.pathsep.join((str(work), str(ROOT))),
         }
         log_path = work / "inference.log"
         start = time.monotonic()

@@ -11,6 +11,23 @@ from pathlib import Path
 from backend.app.config import settings
 from engines.latentsync.config import manifest, manifest_hash, sha256
 
+PATCH_VERSION = 1
+
+
+def patch_face_detection(target):
+    image = target / "latentsync/utils/image_processor.py"
+    text = replace_once(
+        image.read_text(),
+        "import face_alignment\n",
+        "import face_alignment\nfrom engines.latentsync.face_detection import single_face_landmarks\n",
+    )
+    text = replace_once(
+        text,
+        "detected_faces = self.fa.get_landmarks(image)",
+        "detected_faces = single_face_landmarks(self.fa, image)",
+    )
+    image.write_text(text)
+
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -34,6 +51,7 @@ def patch_source(target):
     image.write_text(
         replace_once(image.read_text(), "allow_multi_faces: bool = True", "allow_multi_faces: bool = False")
     )
+    patch_face_detection(target)
     util = target / "latentsync/utils/util.py"
     text = util.read_text()
     text = replace_once(
@@ -59,14 +77,21 @@ def source(target):
     m = manifest()
     marker = target / ".source.json"
     if marker.exists():
+        receipt = json.loads(marker.read_text())
         config = target / m["config"]
-        if sha256(config) == m["config_sha256"]:
+        legacy_config = sha256(config) == m["config_sha256"]
+        verify_source(target, expected_resolution=256 if legacy_config else None, allow_legacy=True)
+        if legacy_config:
             # Upgrade a verified 1.5 installation without replacing its runtime.
-            verify_source(target, expected_resolution=256)
             config.write_text(replace_once(config.read_text(), "resolution: 256", "resolution: 512"))
-            receipt = json.loads(marker.read_text())
-            receipt["files"][m["config"]] = sha256(config)
-            marker.write_text(json.dumps(receipt))
+        if receipt.get("patch_version") is None:
+            patch_face_detection(target)
+        receipt = {
+            "revision": m["source_revision"],
+            "patch_version": PATCH_VERSION,
+            "files": {p: sha256(target / p) for p in m["source_files"]},
+        }
+        marker.write_text(json.dumps(receipt))
         verify_source(target)
         return
     request = urllib.request.Request(
@@ -88,14 +113,22 @@ def source(target):
         if sha256(target / rel) != digest:
             raise RuntimeError(f"Source integrity mismatch: {rel}")
     patch_source(target)
-    receipt = {"revision": m["source_revision"], "files": {p: sha256(target / p) for p in m["source_files"]}}
+    receipt = {
+        "revision": m["source_revision"],
+        "patch_version": PATCH_VERSION,
+        "files": {p: sha256(target / p) for p in m["source_files"]},
+    }
     marker.write_text(json.dumps(receipt))
     verify_source(target)
 
 
-def verify_source(target, *, expected_resolution=None):
+def verify_source(target, *, expected_resolution=None, allow_legacy=False):
     m = manifest()
     receipt = json.loads((target / ".source.json").read_text())
+    if receipt.get("patch_version") != PATCH_VERSION and not (
+        allow_legacy and receipt.get("patch_version") is None
+    ):
+        raise RuntimeError("Runtime patches changed; rerun scripts.bootstrap_models before rendering")
     if receipt["revision"] != m["source_revision"] or set(receipt["files"]) != set(m["source_files"]):
         raise RuntimeError("Wrong source revision")
     # Derive expected patched hashes from immutable source at installation, then guard changes on startup.

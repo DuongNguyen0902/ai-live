@@ -1,5 +1,25 @@
 # Báo cáo kiểm thử
 
+## Sửa lỗi sau lần thử Vast.ai ngày 20/12/2026
+
+- Backend: 38 passed; 4 GPU tests skipped. Frontend: 12 tests passed; TypeScript và Ruff passed.
+- Production frontend: request chờ 33 giây trả HTTP 200, vượt proxy timeout mặc định 30 giây.
+- Tái hiện upload MOV 67.171.316 byte bị kẹt sau 10MiB; sau khi nâng giới hạn clone body,
+  cùng file upload qua frontend production và chuẩn hóa thành công: HTTP 201 sau 78,63 giây,
+  video dọc 1080×1920, 25 FPS, 61,135 giây. Kiểm thử này chạy hoàn toàn trên CPU local.
+- UI/API tests: thông báo mất kết nối có hướng dẫn SSH tunnel; phục hồi kết nối giữ kịch bản;
+  provider TTS chỉ có hiệu lực sau khi lưu; không tự retry POST tạo render.
+- TTS tests giả lập stream gián đoạn: retry tối đa 3 lần, xóa MP3 dở và tạo stream mới mỗi lần.
+- Runtime source: xác minh 63 file và nâng patch receipt thành công trên CPU.
+- Face policy regression: loại các box tay/phông nền confidence 0,51–0,57 đã ghi được từ GPU;
+  vẫn từ chối hai khuôn mặt rõ ràng. Chưa kiểm thử lại detector/model thật sau bản sửa này.
+
+Lần GPU trước đã tải/kiểm checksum checkpoint và nạp model 1.6 lên RTX 3090 thành công.
+Job mở đầu của IMG_1860 thất bại tại căn chỉnh mặt vì SFD nhận nhầm tay/phông nền.
+Chưa có MP4 render hoàn chỉnh được nghiệm thu. Instance đó đã bị người dùng destroy.
+Lần thuê GPU tiếp theo phải xác minh lại từng frame, peak VRAM, tốc độ và MP4 đủ audio;
+không coi các kiểm thử CPU ở trên là nghiệm thu render GPU.
+
 ## Xác minh bản nâng 1.6 trên Mac CPU
 
 - Backend: 28 passed, 4 GPU tests skipped.

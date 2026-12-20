@@ -1,3 +1,4 @@
+import asyncio
 import re
 import unicodedata
 from abc import ABC, abstractmethod
@@ -47,9 +48,26 @@ class TTSProvider(ABC):
 
 class EdgeDemoTTS(TTSProvider):
     async def synthesize(self, text, voice, speed, target):
+        import aiohttp
         import edge_tts
 
-        await edge_tts.Communicate(text, voice, rate=f"{speed:+d}%").save(str(target))
+        # A closed stream can leave a partial MP3. Restart synthesis from scratch;
+        # retrying the HTTP render endpoint itself could create duplicate jobs.
+        transient = (
+            edge_tts.exceptions.ConnectionClosedBeforeAudio,
+            edge_tts.exceptions.NoAudioReceived,
+            aiohttp.ClientConnectionError,
+            asyncio.TimeoutError,
+        )
+        for attempt in range(3):
+            try:
+                await edge_tts.Communicate(text, voice, rate=f"{speed:+d}%").save(str(target))
+                return
+            except transient:
+                target.unlink(missing_ok=True)
+                if attempt == 2:
+                    raise
+                await asyncio.sleep(attempt + 1)
 
 
 class ExternalTTS(TTSProvider):

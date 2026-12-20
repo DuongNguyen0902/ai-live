@@ -54,12 +54,21 @@ Script dừng worker trước khi cập nhật model. Không chạy khi cần gi
 0. `configs/unet/stage2.yaml`: resolution 512 cho checkpoint 1.6.
 1. `scripts/inference.py`: load VAE từ `STUDIO_VAE_PATH`, `local_files_only=True`.
 2. `image_processor.py`: đổi mặc định `allow_multi_faces` từ True sang False.
+   Dùng `engines.latentsync.face_detection.single_face_landmarks` để lọc các
+   detection SFD confidence <0.9 hoặc cạnh <40px trước khi ước lượng landmark.
+   Hai khuôn mặt hợp lệ vẫn bị từ chối. Đây là policy detector, không đổi weights.
 3. `utils/util.py` và `pipelines/lipsync_pipeline.py`: thay 2 lệnh FFmpeg shell
    bằng argument arrays, `check=True`.
 
 Không đổi weights, U-Net, scheduler, temporal layers, diffusion hoặc checkpoint
 loading. Mỗi job dùng working directory riêng và symlink code/config/model;
 folder `temp` cố định của upstream không còn va chạm giữa các job.
+
+Receipt source có `patch_version`. Bootstrap kiểm tra đủ hash cũ trước khi nâng
+patch cho bản đã cài; worker từ chối source chưa nâng patch. `PYTHONPATH` của job
+bao gồm working directory và app root để load helper mặt từ source ứng dụng.
+Bộ lọc đã có regression test CPU với các bounding box ghi được từ lần GPU trước;
+vẫn cần xác nhận lại nhận diện từng frame và render trên GPU sau khi thuê máy mới.
 
 Dùng đúng các cờ đã kiểm tra trong parser của source pinned: config, checkpoint,
 steps, guidance, seed, video, audio, video_out_path. Không truyền `--temp_dir`

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -39,19 +40,26 @@ def test_patch_fails_closed_on_source_change():
 
 
 @pytest.mark.parametrize("modified", [False, True])
-def test_upgrade_existing_source_to_512_requires_valid_receipt(tmp_path, monkeypatch, modified):
+@pytest.mark.parametrize("installed_resolution", [256, 512])
+def test_upgrade_existing_source_to_512_requires_valid_receipt(
+    tmp_path, monkeypatch, modified, installed_resolution
+):
     from scripts import bootstrap_models as bootstrap
 
     config = tmp_path / "stage2.yaml"
-    config.write_text("data:\n  resolution: 256\nmodel:\n  cross_attention_dim: 384\n")
+    original_config = "data:\n  resolution: 256\nmodel:\n  cross_attention_dim: 384\n"
+    config.write_text(original_config.replace("256", str(installed_resolution)))
     runtime = tmp_path / "inference.py"
     runtime.write_text("# pinned runtime\n")
-    files = {p.name: bootstrap.sha256(p) for p in [config, runtime]}
+    image = tmp_path / "latentsync/utils/image_processor.py"
+    image.parent.mkdir(parents=True)
+    image.write_text("import face_alignment\ndetected_faces = self.fa.get_landmarks(image)\n")
+    files = {str(p.relative_to(tmp_path)): bootstrap.sha256(p) for p in [config, runtime, image]}
     pinned = {
         "source_revision": "a" * 40,
-        "source_files": files,
+        "source_files": {**files, config.name: hashlib.sha256(original_config.encode()).hexdigest()},
         "config": config.name,
-        "config_sha256": files[config.name],
+        "config_sha256": hashlib.sha256(original_config.encode()).hexdigest(),
         "face_resolution": 512,
     }
     (tmp_path / ".source.json").write_text(json.dumps({"revision": "a" * 40, "files": files}))
@@ -60,12 +68,13 @@ def test_upgrade_existing_source_to_512_requires_valid_receipt(tmp_path, monkeyp
         runtime.write_text("# changed runtime\n")
         with pytest.raises(RuntimeError, match="modified after install"):
             bootstrap.source(tmp_path)
-        assert "resolution: 256" in config.read_text()
+        assert f"resolution: {installed_resolution}" in config.read_text()
     else:
         bootstrap.source(tmp_path)
         bootstrap.source(tmp_path)  # Restart remains idempotent.
         bootstrap.verify_source(tmp_path)
         assert "resolution: 512" in config.read_text()
+        assert "single_face_landmarks(self.fa, image)" in image.read_text()
 
 
 def test_vietnamese_numbers_currency_dates_and_abbreviations():

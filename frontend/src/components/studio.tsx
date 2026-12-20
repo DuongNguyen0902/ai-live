@@ -455,6 +455,9 @@ export default function Studio() {
   const [gpu, setGpu] = useState<GPU | null>(null);
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
+  const [settingsDraft, setSettingsDraft] = useState<AppSettings | null>(null);
+  const settingsEdited = useRef(false);
+  const initializedConfig = useRef(false);
   const [video, setVideo] = useState<Asset | null>(null);
   const [audio, setAudio] = useState<Asset | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -471,6 +474,7 @@ export default function Studio() {
     null,
   );
   const [apiError, setApiError] = useState("");
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
   const [job, setJob] = useState<Job | null>(null);
   const [logs, setLogs] = useState("");
   const [history, setHistory] = useState<Job[]>([]);
@@ -509,16 +513,27 @@ export default function Studio() {
   }, [libraryStatus, libraryPreset, libraryDate]);
   useEffect(() => {
     let live = true;
+    let connected = false;
+    let polling = false;
     async function poll() {
+      if (polling) return;
+      polling = true;
       try {
         const data = await api<GPU>("/system/gpu");
         if (live) {
           setGpu(data);
           setApiError("");
+          if (!connected) setConnectionEpoch((value) => value + 1);
+          connected = true;
         }
-      } catch {
-        if (live)
-          setApiError("Chưa kết nối được backend. Kiểm tra API và database.");
+      } catch (error) {
+        connected = false;
+        if (live) {
+          setGpu(null);
+          setApiError((error as Error).message);
+        }
+      } finally {
+        polling = false;
       }
     }
     poll();
@@ -529,14 +544,19 @@ export default function Studio() {
     };
   }, []);
   useEffect(() => {
+    if (!connectionEpoch) return;
     api<AppSettings>("/settings")
       .then((s) => {
         setAppSettings(s);
-        setConfig((c) => ({ ...c, hourly_price: s.gpu_hourly_price }));
+        if (!settingsEdited.current) setSettingsDraft(s);
+        if (!initializedConfig.current) {
+          setConfig((c) => ({ ...c, hourly_price: s.gpu_hourly_price }));
+          initializedConfig.current = true;
+        }
       })
       .catch(() => {});
     refreshAssets().catch(() => {});
-  }, [refreshAssets]);
+  }, [refreshAssets, connectionEpoch]);
   useEffect(() => {
     const id = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(id);
@@ -610,7 +630,21 @@ export default function Studio() {
     job?.state,
   ]);
   const active = !!job && !TERMINAL.includes(job.state);
-  const block = validateRender(!!video, !!audio, rights, !!gpu?.render_ready);
+  const block =
+    apiError || validateRender(!!video, !!audio, rights, !!gpu?.render_ready);
+  const ttsBlock = apiError
+    ? "Khôi phục kết nối tới ứng dụng để tạo giọng đọc."
+    : !appSettings
+      ? "Đang tải cấu hình giọng đọc…"
+      : appSettings.tts_provider === "disabled"
+        ? "TTS đang tắt. Bật Edge TTS demo trong Cài đặt, hoặc tải audio có sẵn."
+        : !rights
+          ? "Xác nhận quyền sử dụng nội dung ở đầu form để tạo giọng đọc."
+          : !networkConsent
+            ? "Đồng ý gửi văn bản đến nhà cung cấp TTS để tạo giọng đọc."
+            : !script.trim()
+              ? "Nhập kịch bản để tạo giọng đọc."
+              : null;
   const patch = (value: Partial<Config>) =>
     setConfig((c) => ({ ...c, ...value }));
   async function upload(
@@ -656,6 +690,7 @@ export default function Studio() {
     }
   }
   async function generateAudio() {
+    if (ttsBlock) return;
     setTtsBusy(true);
     try {
       const result = await post<Asset>("/tts/generate", {
@@ -757,17 +792,19 @@ export default function Studio() {
     }
   }
   async function saveSettings() {
-    if (!appSettings) return;
+    if (!settingsDraft) return;
     setBusy(true);
     try {
       const updated = await api<AppSettings>("/settings", {
         method: "PATCH",
         body: JSON.stringify({
-          gpu_hourly_price: appSettings.gpu_hourly_price,
-          tts_provider: appSettings.tts_provider,
+          gpu_hourly_price: settingsDraft.gpu_hourly_price,
+          tts_provider: settingsDraft.tts_provider,
         }),
       });
       setAppSettings(updated);
+      setSettingsDraft(updated);
+      settingsEdited.current = false;
       patch({ hourly_price: updated.gpu_hourly_price });
       notify("Đã lưu cài đặt.");
     } catch (e) {
@@ -1097,13 +1134,7 @@ export default function Studio() {
                     <Button
                       variant="secondary"
                       className="full-width"
-                      disabled={
-                        ttsBusy ||
-                        !script.trim() ||
-                        !rights ||
-                        !networkConsent ||
-                        appSettings?.tts_provider === "disabled"
-                      }
+                      disabled={ttsBusy || !!ttsBlock}
                       onClick={generateAudio}
                     >
                       {ttsBusy ? (
@@ -1113,9 +1144,17 @@ export default function Studio() {
                       )}{" "}
                       Tạo giọng đọc
                     </Button>
-                    {appSettings?.tts_provider === "disabled" && (
+                    {ttsBlock && (
                       <p className="helper">
-                        Bật TTS demo trong Cài đặt, hoặc dùng audio có sẵn.
+                        {ttsBlock}{" "}
+                        {appSettings?.tts_provider === "disabled" && (
+                          <button
+                            className="text-button"
+                            onClick={() => setPage("settings")}
+                          >
+                            Mở Cài đặt
+                          </button>
+                        )}
                       </p>
                     )}
                   </div>
@@ -2086,14 +2125,15 @@ export default function Studio() {
                       min={0}
                       max={1000}
                       step={0.05}
-                      value={appSettings?.gpu_hourly_price ?? 0.5}
-                      onChange={(e) =>
-                        setAppSettings((old) =>
+                      value={settingsDraft?.gpu_hourly_price ?? 0.5}
+                      onChange={(e) => {
+                        settingsEdited.current = true;
+                        setSettingsDraft((old) =>
                           old
                             ? { ...old, gpu_hourly_price: +e.target.value }
                             : old,
-                        )
-                      }
+                        );
+                      }}
                     />
                   </label>
                   <p className="helper">
@@ -2115,12 +2155,13 @@ export default function Studio() {
                   <label className="field-label">
                     TTS provider
                     <select
-                      value={appSettings?.tts_provider || "disabled"}
-                      onChange={(e) =>
-                        setAppSettings((old) =>
+                      value={settingsDraft?.tts_provider || "disabled"}
+                      onChange={(e) => {
+                        settingsEdited.current = true;
+                        setSettingsDraft((old) =>
                           old ? { ...old, tts_provider: e.target.value } : old,
-                        )
-                      }
+                        );
+                      }}
                     >
                       <option value="disabled">
                         Tắt · Chỉ dùng audio upload
@@ -2139,9 +2180,9 @@ export default function Studio() {
                       đồng ý. Chưa xác minh quyền sử dụng thương mại.
                     </p>
                   </div>
-                  {appSettings?.tts_provider === "external" && (
+                  {settingsDraft?.tts_provider === "external" && (
                     <p className="helper">
-                      {appSettings.external_tts_configured
+                      {settingsDraft.external_tts_configured
                         ? "Đã cấu hình endpoint bên ngoài."
                         : "Quản trị viên cần đặt EXTERNAL_TTS_URL và EXTERNAL_TTS_KEY trong .env. Khóa không hiển thị trong trình duyệt."}
                     </p>

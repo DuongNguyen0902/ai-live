@@ -431,7 +431,11 @@ async def generate_tts(body: TTSRequest, db: Session = Depends(get_db)):
         logger.warning("TTS failed (%s)", type(exc).__name__)
         if isinstance(exc, (ValueError, media.MediaError)):
             fail("TTS_UNAVAILABLE", str(exc), 422)
-        fail("TTS_UNAVAILABLE", "Không tạo được giọng đọc. Hãy tải audio có sẵn", 502)
+        fail(
+            "TTS_UNAVAILABLE",
+            "Dịch vụ giọng đọc chưa phản hồi sau các lần thử. Hãy thử lại sau hoặc tải audio có sẵn.",
+            502,
+        )
 
 
 def check_render(db, body):

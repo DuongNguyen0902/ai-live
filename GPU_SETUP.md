@@ -54,3 +54,14 @@ Mở http://localhost:3000 ở máy cá nhân; Swagger tại http://localhost:80
 Giữ localhost ở trình duyệt để khớp origin mặc định. Nếu đổi cổng dùng các
 biến FRONTEND_PORT/BACKEND_PORT trong `.env`. Ứng dụng chưa có login; không
 bind public 0.0.0.0 ở host hoặc mở cổng Internet trực tiếp.
+
+Với Vast.ai, lấy lại host/port từ nút Connect mỗi lần thuê máy mới. Trên Terminal
+máy cá nhân có thể dùng helper tự kết nối lại (thay các giá trị mẫu):
+
+```bash
+bash scripts/connect-gpu.sh root@SERVER_IP SSH_PORT ~/.ssh/YOUR_KEY
+```
+
+Giữ cửa sổ Terminal này mở; Ctrl+C dừng vòng reconnect. Dừng bản CPU local trước
+nếu đang chiếm cổng 3000/8000. Khi destroy máy GPU, dừng helper; không tái dùng
+địa chỉ cũ. Helper chỉ tạo SSH tunnel, không khởi động lại dịch vụ trên server.
